@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Мой бутик</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,'Segoe UI',Roboto,sans-serif; background:#0f0f10; color:#f5f5f5; padding-bottom:40px; }
+  header { padding:22px 16px 10px; text-align:center; }
+  header h1 { font-size:22px; font-weight:700; letter-spacing:3px; text-transform:uppercase; }
+  header p { font-size:12px; color:#b8a26a; letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
+  .search { margin:14px 16px 6px; }
+  .search input { width:100%; padding:12px 14px; border-radius:12px; border:1px solid #2c2c2e; background:#1a1a1c; color:#fff; font-size:15px; outline:none; }
+  .search input::placeholder { color:#666; }
+  .section-bar { display:flex; gap:8px; overflow-x:auto; padding:12px 16px; scrollbar-width:none; }
+  .section-bar::-webkit-scrollbar { display:none; }
+  .sec-btn { flex-shrink:0; padding:9px 18px; border-radius:20px; border:1px solid #2c2c2e; background:#1a1a1c; color:#ddd; font-size:14px; }
+  .sec-btn.active { background:#b8a26a; color:#0f0f10; border-color:#b8a26a; font-weight:600; }
+  .brand-bar { display:flex; gap:8px; overflow-x:auto; padding:4px 16px 14px; scrollbar-width:none; }
+  .brand-bar::-webkit-scrollbar { display:none; }
+  .brand-btn { flex-shrink:0; padding:8px 14px; border-radius:16px; border:1px solid #33333a; background:transparent; color:#b8a26a; font-size:13px; letter-spacing:.5px; }
+  .brand-btn.active { background:#2a2a2e; border-color:#b8a26a; }
+  .divider { text-align:center; color:#666; font-size:11px; letter-spacing:2px; text-transform:uppercase; padding:10px 16px 2px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:10px 16px; }
+  .card { background:#1a1a1c; border-radius:14px; overflow:hidden; border:1px solid #26262a; }
+  .card .ph { width:100%; aspect-ratio:3/4; background:#232327; display:flex; align-items:center; justify-content:center; color:#444; font-size:12px; }
+  .card .ph img { width:100%; height:100%; object-fit:cover; }
+  .card .info { padding:10px 12px 12px; }
+  .card .brand { font-size:11px; color:#b8a26a; text-transform:uppercase; letter-spacing:1px; }
+  .card .name { font-size:14px; margin:3px 0; }
+  .card .price { font-size:15px; font-weight:700; }
+  .card .tags { font-size:11px; color:#777; margin-top:3px; }
+  .empty { text-align:center; color:#777; padding:40px 20px; font-size:14px; }
+  .howto { margin:26px 16px 0; padding:16px; background:#17171a; border-radius:14px; border:1px dashed #3a3a40; }
+  .howto h3 { font-size:14px; color:#b8a26a; margin-bottom:8px; }
+  .howto p { font-size:12.5px; color:#999; line-height:1.5; }
+  .howto code { color:#e0e0e0; background:#232327; padding:1px 5px; border-radius:5px; font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Мой бутик</h1>
+  <p>Оригинальные брендовые вещи</p>
+</header>
+
+<div class="search"><input id="q" type="text" placeholder="Поиск: бренд или модель…"></div>
+
+<div class="section-bar" id="sections"></div>
+<div class="brand-bar" id="brands"></div>
+
+<div class="divider" id="curLabel">Все товары</div>
+<div class="grid" id="grid"></div>
+
+<div class="howto">
+  <h3>Как добавить товар</h3>
+  <p>Скопируйте блок <code>&lt;div class="card"&gt;</code> внизу файла, впишите бренд, название, цену, раздел (data-sec) и бренд (data-brand). Фото загрузите в папку <code>img</code> и укажите путь в <code>&lt;img src="img/foto.jpg"&gt;</code>.</p>
+</div>
+
+<script>
+  const SECTIONS = [ {id:'all',t:'Все'},{id:'women',t:'Женщины'},{id:'men',t:'Мужчины'},{id:'kids',t:'Дети'},{id:'rest',t:'Отдых'} ];
+  const BRANDS = ['Chanel','Prada','Balenciaga','Gucci','Fendi','Dior','Givenchy','Louis Vuitton','Yves Saint Laurent','Giorgio Armani','Versace','Dolce & Gabbana','Celine','Calvin Klein','Roberto Cavalli','Miu Miu','Hermes','Bvlgari','Chloe','Burberry','Lacoste','Guess','Ralph Lauren','Hugo Boss','Valentino','Loewe','Jimmy Choo','Adidas','Puma','Reebok'];
+
+  // Товары. Добавляйте свои по образцу.
+  const PRODUCTS = [
+    {sec:'women', brand:'Chanel', name:'Сумка Classic Flap', price:'—', img:''},
+    {sec:'women', brand:'Prada', name:'Сумка Re-Edition', price:'—', img:''},
+    {sec:'men', brand:'Louis Vuitton', name:'Кроссовки Trainer', price:'—', img:''},
+    {sec:'men', brand:'Hugo Boss', name:'Костюм классический', price:'—', img:''},
+    {sec:'kids', brand:'Adidas', name:'Кроссовки для девочки', price:'—', img:''},
+    {sec:'rest', brand:'Puma', name:'Худи oversize', price:'—', img:''}
+  ];
+
+  let curSec='all', curBrand='';
+  const brandSlugs = {}; BRANDS.forEach((b,i)=>brandSlugs[b]='b'+i);
+
+  document.getElementById('sections').innerHTML = SECTIONS.map(s=>`<button class="sec-btn${s.id==='all'?' active':''}" data-id="${s.id}">${s.t}</button>`).join('');
+  document.getElementById('brands').innerHTML = `<button class="brand-btn active" data-id="">Все бренды</button>` + BRANDS.map(b=>`<button class="brand-btn" data-id="${b}">${b}</button>`).join('');
+
+  function render(){
+    const q = document.getElementById('q').value.toLowerCase();
+    const list = PRODUCTS.filter(p =>
+      (curSec==='all'||p.sec===curSec) &&
+      (!curBrand||p.brand===curBrand) &&
+      (!q||(p.name+p.brand).toLowerCase().includes(q))
+    );
+    document.getElementById('curLabel').textContent =
+      (SECTIONS.find(s=>s.id===curSec).t) + (curBrand ? ' · '+curBrand : '') + ' — товаров: '+list.length;
+    document.getElementById('grid').innerHTML = list.length ? list.map(p=>`
+      <div class="card">
+        <div class="ph">${p.img?`<img src="${p.img}" alt="">`:'Фото скоро'}</div>
+        <div class="info">
+          <div class="brand">${p.brand}</div>
+          <div class="name">${p.name}</div>
+          <div class="price">${p.price} ₽</div>
+          <div class="tags">${SECTIONS.find(s=>s.id===p.sec).t}</div>
+        </div>
+      </div>`).join('') : '<div class="empty">Ничего не нашлось 🙈 Попробуйте другой фильтр</div>';
+  }
+
+  document.getElementById('sections').onclick = e => {
+    if(!e.target.dataset.id) return;
+    curSec = e.target.dataset.id;
+    document.querySelectorAll('.sec-btn').forEach(b=>b.classList.toggle('active', b===e.target));
+    render();
+  };
+  document.getElementById('brands').onclick = e => {
+    if(e.target.dataset.id===undefined) return;
+    curBrand = e.target.dataset.id;
+    document.querySelectorAll('.brand-btn').forEach(b=>b.classList.toggle('active', b===e.target));
+    render();
+  };
+  document.getElementById('q').oninput = render;
+  render();
+</script>
+</body>
+</html>
